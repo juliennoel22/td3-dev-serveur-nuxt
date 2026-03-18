@@ -1,20 +1,29 @@
 import { defineStore } from 'pinia'
 
 export const useBeersStore = defineStore('beers', {
-  state: () => {
-    return {
-      beers: [],
-    }
-  },
-  actions: {
-    async fetchBeers() {
-      const { data }: any = await useFetch('https://api.sampleapis.com/beers/ale')
-      this.beers = data.value
+    state: () => {
+        return {
+            beers: [],
+            error: null as string | null,
+            isLoading: false,
+        }
     },
-  },
-  getters: {
-    beersList: state => state.beers,
-  },
+    actions: {
+        async fetchBeers() {
+            this.isLoading = true
+            const { data, error }: any = await useFetch('https://api.sampleapis.com/beers/ale')
+            if (error.value) {
+                this.error = "Impossible de charger les bières. Veuillez réessayer plus tard."
+            } else {
+                this.beers = data.value
+                this.error = null
+            }
+            this.isLoading = false
+        },
+    },
+    getters: {
+        beersList: state => state.beers,
+    },
 })
 
 

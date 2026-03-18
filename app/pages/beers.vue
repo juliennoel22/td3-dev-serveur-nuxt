@@ -4,7 +4,7 @@ import { storeToRefs } from 'pinia'
 
 const beersStore = useBeersStore()
 const { fetchBeers } = beersStore
-const { beersList } = storeToRefs(beersStore)
+const { beersList, error, isLoading } = storeToRefs(beersStore)
 
 await fetchBeers()
 </script>
@@ -16,10 +16,19 @@ await fetchBeers()
       <p>Découvrez notre catalogue complet</p>
     </header>
 
-    <div class="grid">
+    <div v-if="isLoading" class="loading-state">
+      Chargement des bières en cours...
+    </div>
+
+    <div v-else-if="error" class="error-message">
+      {{ error }}
+    </div>
+
+    <div v-else class="grid">
       <div v-for="beer in beersList" :key="beer.id" class="card">
         <div class="image-box">
-          <img :src="beer.image" :alt="beer.name" @error="(e) => (e.target.src = 'https://via.placeholder.com/150x200?text=No+Img')">
+          <img :src="beer.image" :alt="beer.name"
+            @error="(e) => (e.target.src = 'https://via.placeholder.com/150x200?text=No+Img')">
         </div>
         <div class="content">
           <div class="price">{{ beer.price }}</div>
@@ -55,6 +64,24 @@ h1 {
 
 header p {
   color: #666;
+}
+
+.loading-state {
+  text-align: center;
+  padding: 3rem;
+  color: #666;
+  font-style: italic;
+}
+
+.error-message {
+  background-color: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fee2e2;
+  padding: 1.5rem;
+  border-radius: 8px;
+  text-align: center;
+  margin: 2rem 0;
+  font-weight: 500;
 }
 
 .grid {
@@ -113,6 +140,8 @@ h2 {
 }
 
 @media (max-width: 500px) {
-  .grid { grid-template-columns: 1fr; }
+  .grid {
+    grid-template-columns: 1fr;
+  }
 }
 </style>
