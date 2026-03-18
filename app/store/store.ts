@@ -1,11 +1,24 @@
 import { defineStore } from 'pinia'
 
+interface Beer {
+    id: number
+    name: string
+    price: string
+    image: string
+    rating: {
+        average: number
+        reviews: number
+    }
+}
+
 export const useBeersStore = defineStore('beers', {
     state: () => {
+        const favCookie = useCookie<number[]>('beers_favorites', { default: () => [] })
         return {
-            beers: [],
+            beers: [] as Beer[],
             error: null as string | null,
             isLoading: false,
+            favorites: favCookie.value || [],
         }
     },
     actions: {
@@ -20,9 +33,21 @@ export const useBeersStore = defineStore('beers', {
             }
             this.isLoading = false
         },
+        toggleFavorite(beerId: number) {
+            const index = this.favorites.indexOf(beerId)
+            if (index === -1) {
+                this.favorites = [...this.favorites, beerId]
+            } else {
+                this.favorites = this.favorites.filter(id => id !== beerId)
+            }
+            const favCookie = useCookie<number[]>('beers_favorites')
+            favCookie.value = this.favorites
+        }
     },
     getters: {
         beersList: state => state.beers,
+        favoriteBeers: (state): Beer[] => state.beers.filter(beer => state.favorites.includes(beer.id)),
+        isFavorite: (state) => (beerId: number) => state.favorites.includes(beerId),
     },
 })
 

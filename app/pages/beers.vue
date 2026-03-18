@@ -3,8 +3,10 @@ import { useBeersStore } from '~/store/store'
 import { storeToRefs } from 'pinia'
 
 const beersStore = useBeersStore()
-const { fetchBeers } = beersStore
-const { beersList, error, isLoading } = storeToRefs(beersStore)
+const { fetchBeers, toggleFavorite } = beersStore
+const { beersList, error, isLoading, favorites } = storeToRefs(beersStore)
+
+const isBeerFavorite = (id) => favorites.value.includes(id)
 
 const searchQuery = ref('')
 const currentPage = ref(1)
@@ -60,8 +62,15 @@ watch(searchQuery, () => {
       <div v-if="paginatedBeers.length > 0" class="grid">
         <div v-for="beer in paginatedBeers" :key="beer.id" class="card">
           <div class="image-box">
-            <img :src="beer.image" :alt="beer.name"
-              @error="(e) => (e.target.src = 'https://via.placeholder.com/150x200?text=No+Img')">
+            <button 
+              class="fav-btn" 
+              :class="{ active: isBeerFavorite(beer.id) }"
+              @click="toggleFavorite(beer.id)"
+              title="Ajouter aux favoris"
+            >
+              ❤️
+            </button>
+            <img :src="beer.image" :alt="beer.name" />
           </div>
           <div class="content">
             <div class="price">{{ beer.price }}</div>
@@ -183,6 +192,38 @@ header p {
   align-items: center;
   justify-content: center;
   padding: 15px;
+  position: relative;
+}
+
+.fav-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: white;
+  border: 1px solid #eee;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 10;
+  transition: all 0.2s;
+  filter: grayscale(1);
+  opacity: 0.7;
+}
+
+.fav-btn:hover {
+  transform: scale(1.1);
+  opacity: 1;
+}
+
+.fav-btn.active {
+  filter: grayscale(0);
+  opacity: 1;
+  border-color: #fecaca;
+  background: #fff5f5;
 }
 
 .image-box img {
