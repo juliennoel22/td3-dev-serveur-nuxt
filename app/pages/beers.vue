@@ -6,7 +6,30 @@ const beersStore = useBeersStore()
 const { fetchBeers } = beersStore
 const { beersList, error, isLoading } = storeToRefs(beersStore)
 
+const searchQuery = ref('')
+const currentPage = ref(1)
+const itemsPerPage = 8
+
 await fetchBeers()
+
+const filteredBeers = computed(() => {
+  if (!searchQuery.value) return beersList.value
+  return beersList.value.filter(beer => 
+    beer.name.toLowerCase().includes(searchQuery.value.toLowerCase())
+  )
+})
+
+const totalPages = computed(() => Math.ceil(filteredBeers.value.length / itemsPerPage))
+
+const paginatedBeers = computed(() => {
+  const start = (currentPage.value - 1) * itemsPerPage
+  const end = start + itemsPerPage
+  return filteredBeers.value.slice(start, end)
+})
+
+watch(searchQuery, () => {
+  currentPage.value = 1
+})
 </script>
 
 <template>
@@ -16,6 +39,15 @@ await fetchBeers()
       <p>Découvrez notre catalogue complet</p>
     </header>
 
+    <div class="controls" v-if="!error && !isLoading">
+      <input 
+        v-model="searchQuery" 
+        type="text" 
+        placeholder="Rechercher une bière..." 
+        class="search-input"
+      />
+    </div>
+
     <div v-if="isLoading" class="loading-state">
       Chargement des bières en cours...
     </div>
@@ -24,20 +56,44 @@ await fetchBeers()
       {{ error }}
     </div>
 
-    <div v-else class="grid">
-      <div v-for="beer in beersList" :key="beer.id" class="card">
-        <div class="image-box">
-          <img :src="beer.image" :alt="beer.name"
-            @error="(e) => (e.target.src = 'https://via.placeholder.com/150x200?text=No+Img')">
-        </div>
-        <div class="content">
-          <div class="price">{{ beer.price }}</div>
-          <h2>{{ beer.name }}</h2>
-          <div class="rating" v-if="beer.rating">
-            <span>⭐ {{ beer.rating.average?.toFixed(1) || '0.0' }}</span>
-            <span class="count">({{ beer.rating.reviews }} avis)</span>
+    <div v-else>
+      <div v-if="paginatedBeers.length > 0" class="grid">
+        <div v-for="beer in paginatedBeers" :key="beer.id" class="card">
+          <div class="image-box">
+            <img :src="beer.image" :alt="beer.name"
+              @error="(e) => (e.target.src = 'https://via.placeholder.com/150x200?text=No+Img')">
+          </div>
+          <div class="content">
+            <div class="price">{{ beer.price }}</div>
+            <h2>{{ beer.name }}</h2>
+            <div class="rating" v-if="beer.rating">
+              <span>⭐ {{ beer.rating.average?.toFixed(1) || '0.0' }}</span>
+              <span class="count">({{ beer.rating.reviews }} avis)</span>
+            </div>
           </div>
         </div>
+      </div>
+      <div v-else class="no-results">
+        Aucune bière ne correspond à votre recherche.
+      </div>
+
+      <!-- Pagination -->
+      <div v-if="totalPages > 1" class="pagination">
+        <button 
+          :disabled="currentPage === 1" 
+          @click="currentPage--"
+          class="page-btn"
+        >
+          Précédent
+        </button>
+        <span class="page-info">Page {{ currentPage }} sur {{ totalPages }}</span>
+        <button 
+          :disabled="currentPage === totalPages" 
+          @click="currentPage++"
+          class="page-btn"
+        >
+          Suivant
+        </button>
       </div>
     </div>
   </div>
@@ -64,6 +120,28 @@ h1 {
 
 header p {
   color: #666;
+}
+
+.controls {
+  margin-bottom: 30px;
+  display: flex;
+  justify-content: center;
+}
+
+.search-input {
+  width: 100%;
+  max-width: 400px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 1px solid #ddd;
+  font-size: 1rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: #e67e22;
+  box-shadow: 0 0 0 3px rgba(230, 126, 34, 0.1);
 }
 
 .loading-state {
@@ -137,6 +215,45 @@ h2 {
 
 .count {
   color: #999;
+}
+
+.no-results {
+  text-align: center;
+  padding: 40px;
+  color: #666;
+  font-size: 1.1rem;
+}
+
+.pagination {
+  margin-top: 40px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+}
+
+.page-btn {
+  padding: 8px 16px;
+  border-radius: 6px;
+  border: 1px solid #ddd;
+  background: white;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.page-btn:hover:not(:disabled) {
+  border-color: #e67e22;
+  color: #e67e22;
+}
+
+.page-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.page-info {
+  font-weight: 500;
+  color: #666;
 }
 
 @media (max-width: 500px) {
